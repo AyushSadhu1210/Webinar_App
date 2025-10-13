@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Socket.IO Test</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+
+<body>
+    <h2>Socket.IO Chat Test</h2>
+    <input id="messageInput" placeholder="Type message..." />
+    <button id="sendBtn">Send</button>
+
+    <ul id="messages"></ul>
+
+    <script>
+        const socket = io("http://localhost:5000");
+
+        socket.on("connect", () => {
+            console.log("Connected:", socket.id);
+        });
+
+        socket.on("messageSaved", (data) => {
+            const li = document.createElement("li");
+            li.textContent = "✅ " + data.message;
+            document.getElementById("messages").appendChild(li);
+        });
+
+        socket.on("newMessage", (data) => {
+            const li = document.createElement("li");
+            li.textContent = "💬 " + data.chat_and_comments_from_participant;
+            document.getElementById("messages").appendChild(li);
+        });
+
+        socket.on("errorMessage", (err) => {
+            const li = document.createElement("li");
+            li.textContent = "❌ Error: " + err.message;
+            document.getElementById("messages").appendChild(li);
+        });
+
+        document.getElementById("sendBtn").addEventListener("click", () => {
+            const msg = document.getElementById("messageInput").value;
+            socket.emit("sendMessage", {
+                inq_id: "1773",
+                boid_soid: "10",
+                chat_and_comments_from_participant: msg
+            });
+        });
+    </script>
+</body>
+
+</html>
