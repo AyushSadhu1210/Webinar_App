@@ -1,6 +1,5 @@
+import { IsUserOnline } from "../models/IsuserOnline";
 import { SemiExpressInterest } from "../models/semiExpressInterest.model";
-
-const liveSessions = new Set<string>()
 
 export const registerController = async (req: any, res: any) => {
     const { inq_id, boid_soid } = req.query;
@@ -14,25 +13,26 @@ export const registerController = async (req: any, res: any) => {
             where: { INQ_ID: inq_id, BOID_SOID: boid_soid },
         });
 
-        if (!record) {
-            return res.status(404).json({ message: "Invalid webinar link" });
+        if (!record) return res.status(404).json({ message: "Invalid webinar link" });
+
+        const existingUser = await IsUserOnline.findOne({ where: { INQ_ID: inq_id } });
+
+        if (existingUser) {
+            return res.status(403).json({ message: "Link is already being used !" })
+        } else {
+            await IsUserOnline.create({
+                INQ_ID: inq_id,
+                video_id: boid_soid,
+                updated_at: new Date()
+            })
         }
-
-        const key = `${inq_id}-${boid_soid}`
-        if (liveSessions.has(key)) {
-            return res.status(403).json({ message: "This link is already being used." });
-        }
-
-
-        liveSessions.add(key);
-        await record.update({ isLive: true });
 
         return res.status(200).json({
-            message: "Access granted. You may enter the webinar.",
-            link: `https://example.com/online-live-webinar?INQ_ID=${inq_id}&BOID_SOID=${boid_soid}`,
+            message: "Access granted.",
+            link: `http://localhost:5173/webinar?INQ_ID=${inq_id}&BOID_SOID=${boid_soid}`,
         });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error", error });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: "Server error", error: err });
     }
-}
+};

@@ -4,7 +4,7 @@ import { sequelize } from "../config/db.config";
 export const MessageInsertion = sequelize.define(
     "webi_hyb_stored_comments_of_participants_typing_in_chat_tab",
     {
-        participants_chat_and_comments_id: {  // corrected
+        participants_chat_and_comments_id: {
             type: DataTypes.BIGINT,
             allowNull: false,
             primaryKey: true,
@@ -22,15 +22,15 @@ export const MessageInsertion = sequelize.define(
             type: DataTypes.TEXT,
             allowNull: false,
         },
-        date_time_when_participants_comment: { // corrected
+        date_time_when_participants_comment: {
             type: DataTypes.DATE,
             allowNull: false,
-            defaultValue: DataTypes.NOW, // Sequelize way to set CURRENT_TIMESTAMP
+            defaultValue: DataTypes.NOW,
         },
     },
     {
         tableName: "webi_hyb_stored_comments_of_participants_typing_in_chat_tab",
-        timestamps: false, // since table has no createdAt/updatedAt
+        timestamps: false,
         freezeTableName: true,
     }
 );

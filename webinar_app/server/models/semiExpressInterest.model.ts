@@ -7,7 +7,7 @@ export const SemiExpressInterest = sequelize.define(
         semi_interest_id: {
             type: DataTypes.BIGINT,
             allowNull: false,
-            primaryKey: true, // Tell Sequelize this is the PK
+            primaryKey: true,
             autoIncrement: true
         },
         INQ_ID: {
@@ -34,7 +34,7 @@ export const SemiExpressInterest = sequelize.define(
     },
     {
         tableName: "semi_express_interest",
-        timestamps: false, // your table has no createdAt/updatedAt
-        freezeTableName: true // prevents pluralization
+        timestamps: false,
+        freezeTableName: true
     }
 );
