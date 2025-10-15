@@ -1,5 +1,4 @@
 type Props = {
-    socket: any;
     inqId: string;
     boidSoid: string;
 };

@@ -24,3 +24,27 @@ export const saveMessage = async (
     return messageBody;
 };
 
+export const getMessages = async (req: any, res: any) => {
+    const { inq_id, boid_soid } = req.query;
+    if (!inq_id || !boid_soid) {
+        return res.status(400).json({ message: "inq_id and boid_soid are required" });
+    }
+    try {
+        const messages = await MessageInsertion.findAll({
+            where: {
+                INQ_ID: inq_id,
+                BOID_SOID: boid_soid
+            },
+            order: [['created_at', 'ASC']],
+            attributes: ['chat_and_comments_from_participant', 'created_at']
+        })
+
+        return messages
+
+    } catch (error) {
+        console.error("Error fetching messages:", error);
+        throw new Error("Failed to fetch messages");
+    }
+
+}
+

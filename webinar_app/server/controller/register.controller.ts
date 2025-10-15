@@ -18,13 +18,19 @@ export const registerController = async (req: any, res: any) => {
         const existingUser = await IsUserOnline.findOne({ where: { INQ_ID: inq_id } });
 
         if (existingUser) {
-            return res.status(403).json({ message: "Link is already being used !" })
-        } else {
+            if (existingUser.get("video_id") !== Number(boid_soid)) {
+                return res.status(403).json({ message: "Link is already being used!" });
+            } else {
+                existingUser.set("updated_at", new Date());
+                await existingUser.save();
+            }
+        }
+        else {
             await IsUserOnline.create({
                 INQ_ID: inq_id,
                 video_id: boid_soid,
-                updated_at: new Date()
-            })
+                updated_at: new Date(),
+            });
         }
 
         return res.status(200).json({
