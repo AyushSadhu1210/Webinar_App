@@ -6,14 +6,13 @@ import ChatBox from "./ChatComponent";
 import MaterialComponent from "./MaterialComponent";
 import QandAComponent from "./QandAComponent";
 import Poll from "./Poll";
-import EmojiReactions from "./EmojiReaction";
 
 type WebinarTab = "chat" | "material" | "q&a" | "poll";
 
-const TabContent = ({ tab, inqId, boidSoid }: { tab: WebinarTab; inqId: string; boidSoid: string }) => {
+const TabContent = ({ tab, inqId, boidSoid, messages, setMessages }: { tab: WebinarTab; inqId: string; boidSoid: string, messages: string[], setMessages: React.Dispatch<React.SetStateAction<string[]>> }) => {
     switch (tab) {
         case "chat":
-            return <ChatBox socket={socket} inqId={inqId} boidSoid={boidSoid} />;
+            return <ChatBox socket={socket} inqId={inqId} boidSoid={boidSoid} messages={messages} setMessages={setMessages} />;
         case "material":
             return <MaterialComponent />;
         case "q&a":
@@ -31,6 +30,7 @@ export default function WebinarPage() {
     const [boidSoid, setBoidSoid] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<WebinarTab>("chat");
+    const [messages, setMessages] = useState<string[]>([]);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -112,7 +112,6 @@ export default function WebinarPage() {
 
             <div className="md:w-7/10 w-full md:h-full h-2/3 bg-black p-1 flex-shrink-0 relative overflow-visible">
                 <VideoPlayer inqId={inqId} boidSoid={boidSoid} />
-                <EmojiReactions socket={socket} inqId={inqId} boidSoid={boidSoid} />
             </div>
 
 
@@ -150,7 +149,7 @@ export default function WebinarPage() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto mb-2">
-                    <TabContent tab={activeTab} inqId={inqId} boidSoid={boidSoid} />
+                    <TabContent tab={activeTab} inqId={inqId} boidSoid={boidSoid} messages={messages} setMessages={setMessages} />
                 </div>
             </div>
         </div>

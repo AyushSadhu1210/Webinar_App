@@ -1,5 +1,7 @@
+import { Op } from "sequelize";
 import { MessageInsertion } from "../models/messageInsertion.model";
 import { SemiExpressInterest } from "../models/semiExpressInterest.model";
+import { IsUserOnline } from "../models/IsuserOnline";
 
 export const saveMessage = async (
     inq_id: string,
@@ -24,27 +26,34 @@ export const saveMessage = async (
     return messageBody;
 };
 
-export const getMessages = async (req: any, res: any) => {
-    const { inq_id, boid_soid } = req.query;
+export const getMessages = async (inq_id: any, boid_soid: any) => {
     if (!inq_id || !boid_soid) {
-        return res.status(400).json({ message: "inq_id and boid_soid are required" });
+        throw new Error("inq_id and boid_soid are required");
     }
+
     try {
+        const insertTime = await IsUserOnline.findOne({
+            where: {
+                INQ_ID: inq_id
+            }
+        })
+        const time = insertTime?.get("updated_at")
+        console.log("login time:", time)
         const messages = await MessageInsertion.findAll({
             where: {
                 INQ_ID: inq_id,
-                BOID_SOID: boid_soid
+                BOID_SOID: boid_soid,
+                date_time_when_participants_comment: { [Op.gte]: time },
             },
-            order: [['created_at', 'ASC']],
-            attributes: ['chat_and_comments_from_participant', 'created_at']
-        })
+            attributes: ['chat_and_comments_from_participant']
+        });
 
-        return messages
+        return messages;
 
     } catch (error) {
         console.error("Error fetching messages:", error);
         throw new Error("Failed to fetch messages");
     }
+};
 
-}
 

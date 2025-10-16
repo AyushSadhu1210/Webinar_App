@@ -3,18 +3,16 @@ import { Emoji } from "../models/emoji";
 import { PseudoEmoji } from "../models/pseudoEmoji";
 import { EmojiClick } from "../models/emojiClick";
 
-export const saveEmojiClick = async (req: Request, res: Response) => {
+export const saveEmojiClick = async (inq_id: any, boid_soid: any, emoji_id: any) => {
     try {
-        const { INQ_ID, BOID_SOID, emoji_id } = req.body;
+        if (!inq_id || !boid_soid || !emoji_id)
+            throw new Error("inq_id or boid_soid or emoji_id are missing");
 
-        if (!INQ_ID || !BOID_SOID || !emoji_id)
-            return res.status(400).json({ message: "Missing required fields" });
-
-        const saved = await EmojiClick.create({ INQ_ID, BOID_SOID, emoji_id });
-        res.status(200).json({ message: "Emoji click saved", data: saved });
+        const saved = await EmojiClick.create({ INQ_ID: inq_id, BOID_SOID: boid_soid, emoji_id });
+        return saved
     } catch (error: any) {
         console.error(error);
-        res.status(500).json({ message: "Server error" });
+        throw new Error(error.message)
     }
 };
 
