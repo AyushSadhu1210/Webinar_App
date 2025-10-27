@@ -3,13 +3,13 @@ import { registerController } from "../controller/register.controller";
 import { userLeaveController } from "../controller/userLeave.controller";
 import { getMessagesAndEmojis, saveChatOrEmoji } from "../controller/chat.controller";
 import { admin_signin, admin_signup } from "../controller/admin.controller";
+import { user_signin } from "../controller/user.controller";
 
 const router = express.Router();
 
 router.get("/join-webinar", registerController);
 router.post("/user-leave", userLeaveController);
 
-// unified endpoint to get chat + emoji history
 router.get("/get-messages", async (req, res) => {
     const { inq_id, boid_soid } = req.query;
     try {
@@ -20,7 +20,6 @@ router.get("/get-messages", async (req, res) => {
     }
 });
 
-// optional: unified POST endpoint if you want REST fallback
 router.post("/send-message", async (req, res) => {
     const { inq_id, boid_soid, message, emoji_id } = req.body;
     try {
@@ -32,6 +31,7 @@ router.post("/send-message", async (req, res) => {
 });
 
 router.post("/signup", admin_signup);
-router.post("/signin", admin_signin)
+router.post("/signin", user_signin)
+
 
 export default router;
