@@ -1,4 +1,5 @@
 import { IsUserOnline } from "../models/IsuserOnline";
+import { Op } from "sequelize";
 
 export const userLeaveController = async (req: any, res: any) => {
     const { inq_id } = req.body;
@@ -8,9 +9,13 @@ export const userLeaveController = async (req: any, res: any) => {
     }
 
     try {
-        const deleted = await IsUserOnline.destroy({
-            where: { INQ_ID: inq_id },
+        await IsUserOnline.destroy({
+            where: {
+                updated_at: { [Op.lt]: new Date(Date.now() - 5 * 60 * 1000) },
+            },
         });
+
+        const deleted = await IsUserOnline.destroy({ where: { INQ_ID: inq_id } });
 
         if (deleted) {
             return res.status(200).json({ message: "User removed successfully" });

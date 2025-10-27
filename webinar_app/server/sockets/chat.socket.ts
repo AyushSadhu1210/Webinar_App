@@ -1,6 +1,5 @@
 import { Server } from "socket.io";
-import { getMessages, saveMessage } from "../controller/messageInsertion.controller";
-import { saveEmojiClick } from "../controller/emoji.controller";
+import { saveChatOrEmoji, getMessagesAndEmojis } from "../controller/chat.controller";
 
 export const chatSocket = (io: Server) => {
     io.on("connection", (socket) => {
@@ -8,44 +7,38 @@ export const chatSocket = (io: Server) => {
 
         socket.on("requestHistory", async ({ inq_id, boid_soid }) => {
             try {
-                const history = await getMessages(inq_id, boid_soid);
-
+                const history = await getMessagesAndEmojis(inq_id, boid_soid);
                 socket.emit("chatHistory", history);
-
             } catch (error: any) {
-                console.error("Error fetching message history:", error);
-                socket.emit("errorMessage", { message: "Failed to load chat history." });
+                console.error("Error fetching history:", error);
+                socket.emit("errorMessage", { message: error.message });
             }
         });
 
-        socket.on("sendMessage", async ({ inq_id, boid_soid, chat_and_comments_from_participant }) => {
+        socket.on("sendMessage", async ({ inq_id, boid_soid, message, emoji_ids, emoji_names }) => {
             try {
-                const messageBody = await saveMessage(inq_id, boid_soid, chat_and_comments_from_participant);
+                const messageBody = await saveChatOrEmoji(
+                    inq_id,
+                    boid_soid,
+                    message,
+                    emoji_ids,
+                    emoji_names
+                );
 
                 io.emit("newMessage", messageBody);
-
-                socket.emit("messageSaved", { message: "Message added successfully!", messageBody });
+                socket.emit("messageSaved", {
+                    message: "Message/Emoji saved successfully!",
+                    messageBody,
+                });
             } catch (error: any) {
-                console.error("Error saving message:", error);
-                socket.emit("errorMessage", { message: error.message || "Server error" });
+                console.error("Error saving chat/emoji:", error);
+                socket.emit("errorMessage", { message: error.message });
             }
         });
 
-        socket.on("sendEmoji", async ({ inq_id, boid_soid }) => {
-            try {
-                const emoji_id = Math.random().toFixed(2)
-                const emojiBody = await saveEmojiClick(inq_id, boid_soid, emoji_id)
-
-                io.emit("newEmoji", emojiBody);
-                socket.emit("emojiSaved", { message: "Emoji added successfully!", emojiBody })
-            } catch (error: any) {
-                console.error("Error in saving emoji: ", error);
-                socket.emit("errorMessage", { message: error.message || "Server error" })
-            }
-        })
 
         socket.on("disconnect", () => {
             console.log("Client disconnected:", socket.id);
         });
     });
-}
+};

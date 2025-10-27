@@ -42,3 +42,5 @@ export const registerController = async (req: any, res: any) => {
         res.status(500).json({ message: "Server error", error: err });
     }
 };
+
+

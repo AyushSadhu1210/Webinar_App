@@ -1,5 +1,4 @@
 import { Request, Response } from "express";
-import { Emoji } from "../models/emoji";
 import { PseudoEmoji } from "../models/pseudoEmoji";
 import { EmojiClick } from "../models/emojiClick";
 
@@ -14,12 +13,6 @@ export const saveEmojiClick = async (inq_id: any, boid_soid: any, emoji_id: any)
         console.error(error);
         throw new Error(error.message)
     }
-};
-
-
-export const getAllEmojis = async (req: Request, res: Response) => {
-    const emojis = await Emoji.findAll({ order: [["order_by", "ASC"]] });
-    res.status(200).json(emojis);
 };
 
 
