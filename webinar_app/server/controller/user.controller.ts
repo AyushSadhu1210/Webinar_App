@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import UserLogin from "../models/userLogin.model";
 import jwt from "jsonwebtoken"
+import { SemiExpressInterest } from "../models/semiExpressInterest.model";
 
 const jwtsecret: string = process.env.JWT_SECRET || "secret_key"
 
@@ -39,7 +40,26 @@ export const user_signin = async (req: Request, res: Response) => {
         )
 
         const inq_id = user?.getDataValue("INQ_ID")
-        const unique_url = `http://localhost:5000/webinar?INQ_ID=${inq_id}&BOID_SOID=2`
+        const boid_soid = 25;
+        const unique_url = `http://localhost:5173/webinar?INQ_ID=${inq_id}&BOID_SOID=${boid_soid}`
+
+        const exists = await SemiExpressInterest.findOne({ where: { INQ_ID: inq_id, BOID_SOID: boid_soid } })
+
+        if (exists) {
+            await exists.update({
+                semi_inq_receipt_dt: new Date()
+            })
+            console.log("Record updated successfully!")
+        } else {
+            await SemiExpressInterest.create({
+                INQ_ID: inq_id,
+                BOID_SOID: boid_soid,
+                semi_inq_receipt_dt: new Date(),
+                MID: 17,
+                Inq_Sts_id: 0,
+            })
+            console.log("New record added successfully!")
+        }
         res.status(200).json({
             message: "Login successful.",
             token,

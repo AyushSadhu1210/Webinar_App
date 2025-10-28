@@ -9,34 +9,26 @@ const Admin = sequelize.define(
             autoIncrement: true,
             primaryKey: true,
         },
-        username: {
-            type: DataTypes.STRING(100),
+        admin_user_name: {
+            type: DataTypes.STRING(200),
             allowNull: false,
             unique: true,
         },
-        password_hash: {
+        admin_user_pw: {
+            type: DataTypes.STRING(200),
+            allowNull: false,
+        },
+        all_pg_id: {
+            type: DataTypes.TEXT,
+            allowNull: false,
+        },
+        comment: {
             type: DataTypes.STRING(255),
             allowNull: false,
         },
-        status: {
-            type: DataTypes.ENUM("active", "inactive"),
-            defaultValue: "active",
-        },
-        last_login_at: {
-            type: DataTypes.DATE,
-            allowNull: true,
-        },
-        created_at: {
-            type: DataTypes.DATE,
-            defaultValue: DataTypes.NOW,
-        },
-        updated_at: {
-            type: DataTypes.DATE,
-            defaultValue: DataTypes.NOW,
-        },
     },
     {
-        tableName: "admin_users",
+        tableName: "user_admin_log_in",
         timestamps: false,
     }
 );

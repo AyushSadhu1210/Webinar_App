@@ -54,12 +54,12 @@ export default function WebinarPage() {
         }
         localStorage.setItem(`webinar_lock_${i}`, "true");
 
-        const handleUnload = () => {
-            handleLeave();
-        };
-
-        window.addEventListener("beforeunload", handleUnload);
-        window.addEventListener("pagehide", handleUnload);
+        const handleReload = async () => {
+            await handleLeave()
+            localStorage.removeItem(`webinar_lock_${i}`);
+        }
+        window.addEventListener("beforeunload", handleReload);
+        window.addEventListener("pagehide", handleReload);
 
         (async () => {
             try {
@@ -77,29 +77,22 @@ export default function WebinarPage() {
         })();
 
         return () => {
-            window.removeEventListener("beforeunload", handleUnload);
-            window.removeEventListener("pagehide", handleUnload);
+            window.removeEventListener("beforeunload", handleReload);
+            window.removeEventListener("pagehide", handleReload);
         };
     }, []);
-
 
     const handleLeave = async () => {
         try {
             if (!inqId) return;
-
-            const url = "http://localhost:5000/api/user-leave";
-            const payload = JSON.stringify({ inq_id: inqId });
-
-            // Use sendBeacon for reliable unload
-            const blob = new Blob([payload], { type: "application/json" });
-            navigator.sendBeacon(url, blob);
-
-            // Cleanup local data immediately
-            socket.disconnect();
-            localStorage.removeItem(`webinar_lock_${inqId}`);
-            setError("You have left the webinar.");
-            setIsAllowed(false);
-        } catch (err) {
+            const res = await axios.post("http://localhost:5000/api/user-leave", { inq_id: inqId });
+            if (res.status === 200) {
+                socket.disconnect();
+                localStorage.removeItem(`webinar_lock_${inqId}`);
+                setError("You have left the webinar.");
+                setIsAllowed(false);
+            }
+        } catch (err: any) {
             console.error("Leave error:", err);
         }
     };
@@ -164,4 +157,4 @@ export default function WebinarPage() {
             </div>
         </div>
     );
-} 
+}  

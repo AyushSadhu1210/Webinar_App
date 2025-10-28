@@ -53,15 +53,15 @@ export const admin_signup = async (req: Request, res: Response) => {
 export const admin_signin = async (req: Request, res: Response) => {
 
     try {
-        const { username, password } = req.body;
+        const { admin_user_name, admin_user_pw } = req.body;
 
-        if (!username || !password) {
+        if (!admin_user_name || !admin_user_pw) {
             res.status(400).json({ message: "Username and password are required." });
             return;
         }
 
         const admin = await Admin.findOne({
-            where: { username },
+            where: { admin_user_name },
         });
 
         if (!admin) {
@@ -70,20 +70,14 @@ export const admin_signin = async (req: Request, res: Response) => {
             })
         };
 
-        const matchPassword = await bcrypt.compare(password, admin?.getDataValue("password_hash"));
-
-        if (!matchPassword) {
-            res.status(401).json({
-                message: " Invalid credentials"
-            });
-
+        if (admin_user_pw !== admin?.getDataValue("admin_user_pw")) {
+            res.status(401).json({ message: "Invalid credentials!" })
             return;
         }
-
         const token = jwt.sign(
             {
                 admin_id: admin?.getDataValue("admin_id"),
-                username: admin?.getDataValue("username"),
+                admin_user_name: admin?.getDataValue("admin_user_name"),
             },
             jwtsecret,
             { expiresIn: "1h" }
@@ -96,7 +90,7 @@ export const admin_signin = async (req: Request, res: Response) => {
             token,
             admin: {
                 id: admin?.getDataValue("admin_id"),
-                username: admin?.getDataValue("username"),
+                admin_user_name: admin?.getDataValue("admin_user_name"),
                 status: admin?.getDataValue("status"),
             },
         });

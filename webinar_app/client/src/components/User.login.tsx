@@ -1,18 +1,16 @@
 import { useState } from "react";
 import { z } from "zod";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 
 const signInschema = z.object({
     email: z.string().min(3, "Email must be at least 3 characters"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    password: z.string().min(4, "Password must be at least 4 characters"),
 });
 
 export default function UserSignin() {
     const [formData, setFormData] = useState({ email: "", password: "" });
     const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
     const [loading, setLoading] = useState(false);
-    const navigate = useNavigate();
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -36,8 +34,9 @@ export default function UserSignin() {
         setErrors({});
         try {
             const response = await axios.post("http://localhost:5000/api/signin", formData);
-            console.log("response: ", response)
-            navigate("/admin_signin");
+            console.log("response: ", response);
+            const url = response?.data.url;
+            window.location.href = url;
         } catch (error: any) {
             setErrors({ email: error.response?.data?.message || "Signin failed" });
         } finally {

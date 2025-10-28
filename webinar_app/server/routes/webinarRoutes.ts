@@ -5,6 +5,7 @@ import { getMessagesAndEmojis, saveChatOrEmoji } from "../controller/chat.contro
 import { admin_signin, admin_signup } from "../controller/admin.controller";
 import { user_signin } from "../controller/user.controller";
 
+
 const router = express.Router();
 
 router.get("/join-webinar", registerController);
@@ -31,7 +32,9 @@ router.post("/send-message", async (req, res) => {
 });
 
 router.post("/signup", admin_signup);
-router.post("/signin", user_signin)
+router.post("/adminSignin", admin_signin);
+router.post("/signin", user_signin);
+// router.get("/video/stream", streamVideo)
 
 
 export default router;

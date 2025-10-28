@@ -4,13 +4,13 @@ import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
 
 const signInschema = z.object({
-    username: z.string().min(3, "Username must be at least 3 characters"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
+    admin_user_name: z.string().min(3, "Username must be at least 3 characters"),
+    admin_user_pw: z.string().min(3, "Password must be at least 3 characters"),
 });
 
 export default function Signin() {
-    const [formData, setFormData] = useState({ username: "", password: "" });
-    const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
+    const [formData, setFormData] = useState({ admin_user_name: "", admin_user_pw: "" });
+    const [errors, setErrors] = useState<{ admin_user_name?: string; admin_user_pw?: string }>({});
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -26,8 +26,8 @@ export default function Signin() {
         if (!result.success) {
             const fieldErrors = result.error.flatten().fieldErrors;
             setErrors({
-                username: fieldErrors.username?.[0],
-                password: fieldErrors.password?.[0],
+                admin_user_name: fieldErrors.admin_user_name?.[0],
+                admin_user_pw: fieldErrors.admin_user_pw?.[0],
             });
             setLoading(false);
             return;
@@ -35,10 +35,10 @@ export default function Signin() {
 
         setErrors({});
         try {
-            await axios.post("http://localhost:5000/api/signin", formData);
+            await axios.post("http://localhost:5000/api/adminSignin", formData);
             navigate("/admin_signin");
         } catch (error: any) {
-            setErrors({ username: error.response?.data?.message || "Signin failed" });
+            setErrors({ admin_user_name: error.response?.data?.message || "Signin failed" });
         } finally {
             setLoading(false);
         }
@@ -50,23 +50,23 @@ export default function Signin() {
                 <h2 className="text-xl font-bold mb-4 text-center">Admin Signin</h2>
 
                 <input
-                    name="username"
-                    value={formData.username}
+                    name="admin_user_name"
+                    value={formData.admin_user_name}
                     onChange={handleChange}
                     placeholder="Username"
                     className="border w-full p-2 rounded mb-2"
                 />
-                {errors.username && <p className="text-red-500 text-sm">{errors.username}</p>}
+                {errors.admin_user_name && <p className="text-red-500 text-sm">{errors.admin_user_name}</p>}
 
                 <input
                     type="password"
-                    name="password"
-                    value={formData.password}
+                    name="admin_user_pw"
+                    value={formData.admin_user_pw}
                     onChange={handleChange}
                     placeholder="Password"
                     className="border w-full p-2 rounded mb-2"
                 />
-                {errors.password && <p className="text-red-500 text-sm">{errors.password}</p>}
+                {errors.admin_user_pw && <p className="text-red-500 text-sm">{errors.admin_user_pw}</p>}
                 {!errors && !loading && <p className="text-green-400 text-sm">Admin signed in successfully!</p>}
 
                 <button
@@ -88,3 +88,11 @@ export default function Signin() {
         </div>
     );
 }
+
+
+
+
+
+
+
+
