@@ -36,6 +36,8 @@ export default function UserSignin() {
             const response = await axios.post("http://localhost:5000/api/signin", formData);
             console.log("response: ", response);
             const url = response?.data.url;
+            const token = response?.data.token;
+            localStorage.setItem("token", token);
             window.location.href = url;
         } catch (error: any) {
             setErrors({ email: error.response?.data?.message || "Signin failed" });
