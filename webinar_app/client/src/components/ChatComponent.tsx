@@ -8,9 +8,10 @@ type Props = {
     boidSoid: string;
     messages: string[];
     setMessages: React.Dispatch<React.SetStateAction<string[]>>;
+    adminid: string;
 };
 
-export default function ChatBox({ socket, inqId, boidSoid, messages, setMessages }: Props) {
+export default function ChatBox({ socket, inqId, boidSoid, messages, setMessages, adminid }: Props) {
     const [message, setMessage] = useState("");
     const [showPicker, setShowPicker] = useState(false);
     const [selectedEmojiIds, setSelectedEmojiIds] = useState<number[]>([]);
@@ -20,7 +21,7 @@ export default function ChatBox({ socket, inqId, boidSoid, messages, setMessages
     useEffect(() => {
         if (!socket) return;
 
-        socket.emit("requestHistory", { inq_id: inqId, boid_soid: boidSoid });
+        socket.emit("requestHistory", { inq_id: inqId, boid_soid: boidSoid, admin_id: adminid });
 
         socket.on("chatHistory", (history: any[]) => {
             const chatTexts = history.map((msg: any) => {

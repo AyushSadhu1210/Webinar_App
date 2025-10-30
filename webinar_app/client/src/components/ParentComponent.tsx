@@ -9,10 +9,33 @@ import Poll from "./Poll";
 
 type WebinarTab = "chat" | "material" | "q&a" | "poll";
 
-const TabContent = ({ tab, inqId, boidSoid, messages, setMessages }: { tab: WebinarTab; inqId: string; boidSoid: string, messages: string[], setMessages: React.Dispatch<React.SetStateAction<string[]>> }) => {
+const TabContent = ({
+    tab,
+    inqId,
+    boidSoid,
+    messages,
+    setMessages,
+    adminid,
+}: {
+    tab: WebinarTab;
+    inqId: string;
+    boidSoid: string;
+    messages: string[];
+    setMessages: React.Dispatch<React.SetStateAction<string[]>>;
+    adminid: string;
+}) => {
     switch (tab) {
         case "chat":
-            return <ChatBox socket={socket} inqId={inqId} boidSoid={boidSoid} messages={messages} setMessages={setMessages} />;
+            return (
+                <ChatBox
+                    socket={socket}
+                    inqId={inqId}
+                    boidSoid={boidSoid}
+                    messages={messages}
+                    setMessages={setMessages}
+                    adminid={adminid}
+                />
+            );
         case "material":
             return <MaterialComponent />;
         case "q&a":
@@ -28,6 +51,7 @@ export default function WebinarPage() {
     const [isAllowed, setIsAllowed] = useState<boolean | null>(null);
     const [inqId, setInqId] = useState<string | null>(null);
     const [boidSoid, setBoidSoid] = useState<string | null>(null);
+    const [adminId, setAdminId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState<WebinarTab>("chat");
     const [messages, setMessages] = useState<string[]>([]);
@@ -35,42 +59,56 @@ export default function WebinarPage() {
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
         const i = params.get("INQ_ID");
+        const a = params.get("admin_id");
         const b = params.get("BOID_SOID");
 
-        if (!i || !b) {
-            setError("Missing INQ_ID or BOID_SOID in URL.");
+        const isAdmin = !!a;
+
+        if ((!i && !a) || !b) {
+            setError("Missing INQ_ID/admin_id or BOID_SOID in URL.");
             setIsAllowed(false);
             return;
         }
 
         setInqId(i);
+        setAdminId(a);
         setBoidSoid(b);
 
-        const existingSession = localStorage.getItem(`webinar_lock_${i}`);
+        const uniqueKey = isAdmin ? `webinar_lock_admin_${a}` : `webinar_lock_user_${i}`;
+        const existingSession = localStorage.getItem(uniqueKey);
+
         if (existingSession) {
             setError("This webinar is already open in another tab.");
             setIsAllowed(false);
             return;
         }
-        localStorage.setItem(`webinar_lock_${i}`, "true");
+
+        localStorage.setItem(uniqueKey, "true");
 
         const handleReload = async () => {
-            await handleLeave()
-            localStorage.removeItem(`webinar_lock_${i}`);
-        }
+            await handleLeave();
+            localStorage.removeItem(uniqueKey);
+        };
+
         window.addEventListener("beforeunload", handleReload);
         window.addEventListener("pagehide", handleReload);
 
         (async () => {
             try {
                 const res = await axios.get("http://localhost:5000/api/join-webinar", {
-                    params: { inq_id: i, boid_soid: b },
+                    params: isAdmin
+                        ? { admin_id: a, boid_soid: b }
+                        : { inq_id: i, boid_soid: b },
                 });
+
                 if (res.status === 200) {
                     setIsAllowed(true);
-                    socket.emit("joinRoom", { inq_id: i, boid_soid: b });
-                } else setIsAllowed(false);
+                    socket.emit("joinRoom", isAdmin ? { admin_id: a, boid_soid: b } : { inq_id: i, boid_soid: b });
+                } else {
+                    setIsAllowed(false);
+                }
             } catch (err: any) {
+                console.error("Join error:", err);
                 setError(err?.response?.data?.message || "Invalid or expired webinar link.");
                 setIsAllowed(false);
             }
@@ -84,20 +122,35 @@ export default function WebinarPage() {
 
     const handleLeave = async () => {
         try {
-            if (!inqId) return;
-            const res = await axios.post("http://localhost:5000/api/user-leave", { inq_id: inqId });
+            const id = inqId || adminId;
+            if (!id) return;
+
+            const isAdmin = !!adminId;
+            const payload = isAdmin ? { admin_id: id } : { inq_id: id };
+
+            const res = await axios.post("http://localhost:5000/api/user-leave", payload);
+
             if (res.status === 200) {
                 socket.disconnect();
-                localStorage.removeItem(`webinar_lock_${inqId}`);
-                setError("You have left the webinar.");
-                setIsAllowed(false);
+                const uniqueKey = isAdmin ? `webinar_lock_admin_${adminId}` : `webinar_lock_user_${inqId}`;
+                localStorage.removeItem(uniqueKey);
+                window.location.href = isAdmin
+                    ? "http://localhost:5173/admin_signin"
+                    : "http://localhost:5173/user_signin";
             }
         } catch (err: any) {
             console.error("Leave error:", err);
         }
     };
 
-    if (isAllowed === null) return <div className="flex justify-center items-center h-screen"><p className="text-xl">Checking access...</p></div>;
+
+    if (isAllowed === null)
+        return (
+            <div className="flex justify-center items-center h-screen">
+                <p className="text-xl">Checking access...</p>
+            </div>
+        );
+
     if (isAllowed === false)
         return (
             <div className="flex justify-center items-center h-screen bg-gray-50">
@@ -108,19 +161,13 @@ export default function WebinarPage() {
             </div>
         );
 
-    if (!inqId || !boidSoid) return null;
-
     return (
         <div className="flex flex-col md:flex-row h-screen overflow-hidden">
-
             <div className="md:w-7/10 w-full md:h-full h-2/3 bg-black p-1 flex-shrink-0 relative overflow-visible">
-                <VideoPlayer inqId={inqId} boidSoid={boidSoid} />
+                {adminId ? <VideoPlayer isAdmin={true} boid_soid={boidSoid} /> : <VideoPlayer isAdmin={false} boid_soid={boidSoid} />}
             </div>
 
-
-
             <div className="md:w-3/10 w-full md:h-full h-1/3 flex flex-col bg-white border-l border-gray-300 shadow-xl flex-shrink-0">
-
                 <div className="p-2 border-b border-gray-200">
                     <button
                         onClick={handleLeave}
@@ -130,31 +177,49 @@ export default function WebinarPage() {
                     </button>
                 </div>
 
-                <div className="flex justify-around border-b border-gray-200 bg-gray-50">
-                    {([
-                        { key: "chat", label: "Chat" },
-                        { key: "material", label: "Material" },
-                        { key: "q&a", label: "Q & A" },
-                        { key: "poll", label: "Poll" },
-                    ] as { key: WebinarTab, label: string }[]).map((t) => (
-                        <button
-                            key={t.key}
-                            onClick={() => setActiveTab(t.key)}
-                            className={`flex-1 text-center py-3 text-sm font-medium transition duration-150 
-                                ${activeTab === t.key
-                                    ? "text-blue-600 border-b-2 border-blue-600"
-                                    : "text-gray-600 hover:bg-gray-100"
-                                }`}
-                        >
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
+                {adminId ? (
+                    <div className="flex-1 overflow-y-auto mb-2">
+                        <ChatBox
+                            socket={socket}
+                            inqId={inqId || ""}
+                            boidSoid={boidSoid || ""}
+                            messages={messages}
+                            setMessages={setMessages}
+                            adminid={adminId || ""}
+                        />
+                    </div>
+                ) : (
+                    <>
+                        <div className="flex justify-around border-b border-gray-200 bg-gray-50">
+                            {(["chat", "material", "q&a", "poll"] as WebinarTab[]).map((key) => (
+                                <button
+                                    key={key}
+                                    onClick={() => setActiveTab(key)}
+                                    className={`flex-1 text-center py-3 text-sm font-medium transition duration-150 
+              ${activeTab === key
+                                            ? "text-blue-600 border-b-2 border-blue-600"
+                                            : "text-gray-600 hover:bg-gray-100"
+                                        }`}
+                                >
+                                    {key.toUpperCase()}
+                                </button>
+                            ))}
+                        </div>
 
-                <div className="flex-1 overflow-y-auto mb-2">
-                    <TabContent tab={activeTab} inqId={inqId} boidSoid={boidSoid} messages={messages} setMessages={setMessages} />
-                </div>
+                        <div className="flex-1 overflow-y-auto mb-2">
+                            <TabContent
+                                tab={activeTab}
+                                inqId={inqId || ""}
+                                boidSoid={boidSoid || ""}
+                                messages={messages}
+                                setMessages={setMessages}
+                                adminid={adminId || ""}
+                            />
+                        </div>
+                    </>
+                )}
             </div>
+
         </div>
     );
-}  
+}

@@ -1,7 +1,6 @@
 import express from "express";
 import { registerController } from "../controller/register.controller";
 import { userLeaveController } from "../controller/userLeave.controller";
-import { getMessagesAndEmojis, saveChatOrEmoji } from "../controller/chat.controller";
 import { admin_signin, admin_signup } from "../controller/admin.controller";
 import { user_signin } from "../controller/user.controller";
 import { videoStreaming } from "../controller/videoStreaning.controller";

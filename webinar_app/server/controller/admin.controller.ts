@@ -84,6 +84,7 @@ export const admin_signin = async (req: Request, res: Response) => {
         )
 
         await admin?.update({ last_login_at: new Date() });
+        const url = `http://localhost:5173/webinar/?admin_id=${admin?.getDataValue("admin_id")}&BOID_SOID=25`;
 
         res.status(200).json({
             message: "Login successful.",
@@ -93,9 +94,13 @@ export const admin_signin = async (req: Request, res: Response) => {
                 admin_user_name: admin?.getDataValue("admin_user_name"),
                 status: admin?.getDataValue("status"),
             },
+            url: url,
         });
+
     } catch (error) {
         console.log("Signin error: ", error);
         res.status(500).json({ message: "Internal server error!" });
     }
 }
+
+

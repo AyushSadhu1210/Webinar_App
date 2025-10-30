@@ -35,21 +35,23 @@ export const saveChatOrEmoji = async (
 };
 
 // Get all messages/emojis after user login time
-export const getMessagesAndEmojis = async (inq_id: any, boid_soid: any) => {
+export const getMessagesAndEmojis = async (inq_id: any, boid_soid: any, admin_id?: any) => {
+    if (admin_id) {
+        // Admin view → see all chats for this video (any user)
+        return ChatMessage.findAll({
+            where: { BOID_SOID: boid_soid },
+            order: [["date_time_when_participants_comment", "ASC"]],
+        });
+    }
+
     if (!inq_id || !boid_soid)
         throw new Error("inq_id and boid_soid are required");
 
-    const insertTime = await IsUserOnline.findOne({ where: { INQ_ID: inq_id } });
-    const time = insertTime?.get("updated_at");
-
     const messages = await ChatMessage.findAll({
-        where: {
-            INQ_ID: inq_id,
-            BOID_SOID: boid_soid,
-            // date_time_when_participants_comment: { [Op.gte]: time },
-        },
+        where: { INQ_ID: inq_id, BOID_SOID: boid_soid },
         order: [["date_time_when_participants_comment", "ASC"]],
     });
 
     return messages;
 };
+
