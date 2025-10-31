@@ -44,9 +44,22 @@ export default function ChatBox({ socket, inqId, boidSoid, messages, setMessages
             setMessages((prev) => [...prev, text]);
         });
 
+        socket.on("deleteMessage", (data: any) => {
+            setMessages((prev: any) =>
+                prev.filter((m: any) => m.participants_chat_and_comment_id !== data.id)
+            );
+        });
+
+        socket.on("replyMessage", (reply: any) => {
+            alert("Admin replied: " + reply.our_reply_to_chat_and_comments_from_participant);
+        });
+
+
         return () => {
             socket.off("chatHistory");
             socket.off("newMessage");
+            socket.off("deleteMessage");
+            socket.off("replyMessage");
         };
     }, [socket, inqId, boidSoid]);
 
@@ -93,18 +106,49 @@ export default function ChatBox({ socket, inqId, boidSoid, messages, setMessages
         setMessage((prev) => prev + emoji.native);
     };
 
+    const handleDelete = (id: number) => {
+        socket.emit("deleteMessage", { participants_chat_and_comment_id: id, admin_id: adminid });
+    };
 
-
+    const handleReply = (msg: any) => {
+        const replyText = prompt("Enter your reply:");
+        if (!replyText) return;
+        socket.emit("replyMessage", {
+            participants_chat_and_comment_id: msg.participants_chat_and_comment_id,
+            admin_id: adminid,
+            commentcomment_type_id: 1,
+            our_reply_to_chat_and_comments_from_participant: replyText,
+            auto_date_time_of_our_reply: new Date(),
+        });
+    };
 
     return (
         <div className="flex flex-col h-full relative">
             <div className="flex-1 overflow-y-auto border p-2 mb-2 rounded bg-white">
-                {messages.map((msg, idx) => (
-                    <p key={idx} className="text-sm my-1">
-                        {msg}
-                    </p>
+                {messages.map((msg: any, idx) => (
+                    <div key={idx} className="flex justify-between items-center my-1 bg-gray-50 p-2 rounded">
+                        <p className="text-sm">{msg.chat_and_comments_from_participant || msg}</p>
+
+                        {adminid && (
+                            <div className="flex gap-2">
+                                <button
+                                    className="text-blue-500 text-xs"
+                                    onClick={() => handleReply(msg)}
+                                >
+                                    Reply
+                                </button>
+                                <button
+                                    className="text-red-500 text-xs"
+                                    onClick={() => handleDelete(msg.participants_chat_and_comment_id)}
+                                >
+                                    Delete
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 ))}
             </div>
+
 
             <div className="flex items-center relative">
                 <input

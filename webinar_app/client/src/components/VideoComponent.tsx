@@ -12,28 +12,22 @@ export default function VideoPlayer({ isAdmin = false, boid_soid }: Props) {
     const videoRef = useRef<HTMLVideoElement | null>(null);
 
     useEffect(() => {
-        const token = localStorage.getItem("token");
-        if (!token || !boid_soid) {
-            console.warn("No token or boid_soid found!");
-            return;
-        }
+        const token = localStorage.getItem("user_token") || localStorage.getItem("admin_token");
+        if (!token || !boid_soid) return;
+
         socket.emit("joinVideoRoom", boid_soid);
-        console.log("Joined room webinarRoom");
+        console.log("Joined room:", boid_soid);
 
         const canvas = canvasRef.current;
         const ctx = canvas?.getContext("2d");
-        if (!canvas || !ctx) {
-            console.error("Canvas or context not found");
-            return;
-        }
+        if (!canvas || !ctx) return;
 
         const video = document.createElement("video");
         videoRef.current = video;
 
         video.crossOrigin = "anonymous";
-        video.muted = isAdmin;
+        video.muted = !isAdmin;
         video.playsInline = true;
-        video.loop = false;
         video.controls = isAdmin;
         video.width = canvas.width;
         video.height = canvas.height;
@@ -41,35 +35,21 @@ export default function VideoPlayer({ isAdmin = false, boid_soid }: Props) {
         const hlsUrl = "http://localhost:5000/api/secure-hls/index.m3u8";
         let hls: Hls | null = null;
 
-        console.log("Initializing HLS...");
-
         if (Hls.isSupported()) {
             hls = new Hls({
                 enableWorker: true,
-                xhrSetup: (xhr) => {
-                    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-                },
+                xhrSetup: (xhr) => xhr.setRequestHeader("Authorization", `Bearer ${token}`),
             });
 
             hls.loadSource(hlsUrl);
             hls.attachMedia(video);
 
-            hls.on(Hls.Events.MANIFEST_PARSED, async () => {
+            hls.on(Hls.Events.MANIFEST_PARSED, () => {
                 console.log("HLS manifest parsed");
-                try {
-                    if (isAdmin) {
-                        await video.play();
-                        console.log("Admin video started");
-                    } else {
-                        console.log("Waiting for admin signal...");
-                    }
-                } catch (err) {
-                    console.error("Video play error:", err);
-                }
             });
 
-            hls.on(Hls.Events.ERROR, (data) => {
-                console.error("HLS error:", data);
+            hls.on(Hls.Events.ERROR, (event, data) => {
+                console.error("HLS error:", event, data);
             });
         }
 
@@ -84,38 +64,53 @@ export default function VideoPlayer({ isAdmin = false, boid_soid }: Props) {
 
         if (isAdmin) {
             video.addEventListener("play", () => {
-                console.log("Admin started video");
-                socket.emit("videoAction", { roomId: boid_soid, action: "play" });
+                socket.emit("videoAction", { roomId: boid_soid, action: "play", time: video.currentTime });
+            });
+            video.addEventListener("pause", () => {
+                socket.emit("videoAction", { roomId: boid_soid, action: "pause", time: video.currentTime });
             });
 
-            video.addEventListener("pause", () => {
-                console.log("Admin paused video");
-                socket.emit("videoAction", { roomId: boid_soid, action: "pause" });
-            });
+            const interval = setInterval(() => {
+                if (!video.paused && !video.ended) {
+                    socket.emit("videoProgress", { roomId: boid_soid, time: video.currentTime });
+                }
+            }, 2000);
+
+            return () => {
+                cancelAnimationFrame(frameId);
+                clearInterval(interval);
+                video.pause();
+                hls?.destroy();
+            };
         }
 
         if (!isAdmin) {
             socket.on("videoActionSync", (data) => {
                 console.log("User received:", data);
-                if (data.action === "play") {
-                    video.play()
+                const { action, time } = data;
+
+                if (Math.abs(video.currentTime - (time || 0)) > 1) {
+                    video.currentTime = time || 0;
+                }
+
+                if (action === "play") {
+                    video
+                        .play()
                         .then(() => console.log("User started video"))
-                        .catch((e) => console.error("User play failed:", e));
-                } else if (data.action === "pause") {
+                        .catch((e) => console.warn("Autoplay blocked:", e));
+                } else if (action === "pause") {
                     video.pause();
-                    console.log("User paused video");
                 }
             });
+
+            return () => {
+                cancelAnimationFrame(frameId);
+                video.pause();
+                hls?.destroy();
+                socket.off("videoActionSync");
+            };
         }
-
-        return () => {
-            cancelAnimationFrame(frameId);
-            video.pause();
-            hls?.destroy();
-            socket.off("videoActionSync");
-        };
-    }, [isAdmin]);
-
+    }, [isAdmin, boid_soid]);
 
     return (
         <div className="flex flex-col h-full w-full">
@@ -130,7 +125,11 @@ export default function VideoPlayer({ isAdmin = false, boid_soid }: Props) {
                             const video = videoRef.current;
                             if (video) {
                                 video.play();
-                                socket.emit("videoAction", { action: "play" });
+                                socket.emit("videoAction", {
+                                    roomId: boid_soid,
+                                    action: "play",
+                                    time: video.currentTime,
+                                });
                             }
                         }}
                         className="bg-green-600 text-white px-4 py-2 rounded"
@@ -142,7 +141,11 @@ export default function VideoPlayer({ isAdmin = false, boid_soid }: Props) {
                             const video = videoRef.current;
                             if (video) {
                                 video.pause();
-                                socket.emit("videoAction", { action: "pause" });
+                                socket.emit("videoAction", {
+                                    roomId: boid_soid,
+                                    action: "pause",
+                                    time: video.currentTime,
+                                });
                             }
                         }}
                         className="bg-red-600 text-white px-4 py-2 rounded"

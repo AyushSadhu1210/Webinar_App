@@ -126,18 +126,25 @@ export default function WebinarPage() {
             if (!id) return;
 
             const isAdmin = !!adminId;
-            const payload = isAdmin ? { admin_id: id } : { inq_id: id };
 
-            const res = await axios.post("http://localhost:5000/api/user-leave", payload);
+            if (!isAdmin) {
+                const res = await axios.post("http://localhost:5000/api/user-leave", { inq_id: id });
 
-            if (res.status === 200) {
+                if (res.status === 200) {
+                    socket.disconnect();
+                    const uniqueKey = `webinar_lock_user_${inqId}`;
+                    localStorage.removeItem(uniqueKey);
+                    localStorage.removeItem("user_token");
+                    window.location.href = "http://localhost:5173/user_signin";
+                }
+            } else {
                 socket.disconnect();
-                const uniqueKey = isAdmin ? `webinar_lock_admin_${adminId}` : `webinar_lock_user_${inqId}`;
+                const uniqueKey = `webinar_lock_admin_${inqId}`;
                 localStorage.removeItem(uniqueKey);
-                window.location.href = isAdmin
-                    ? "http://localhost:5173/admin_signin"
-                    : "http://localhost:5173/user_signin";
+                localStorage.removeItem("admin_token");
+                window.location.href = "http://localhost:5173/admin_signin";
             }
+
         } catch (err: any) {
             console.error("Leave error:", err);
         }

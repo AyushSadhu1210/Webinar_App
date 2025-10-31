@@ -37,7 +37,7 @@ export default function UserSignin() {
             console.log("response: ", response);
             const url = response?.data.url;
             const token = response?.data.token;
-            localStorage.setItem("token", token);
+            localStorage.setItem("user_token", token);
             window.location.href = url;
         } catch (error: any) {
             setErrors({ email: error.response?.data?.message || "Signin failed" });

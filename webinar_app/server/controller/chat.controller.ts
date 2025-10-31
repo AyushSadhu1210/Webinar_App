@@ -1,16 +1,13 @@
-// controller/chat.controller.ts
-import { Op } from "sequelize";
+import AdminRepliesToParticipant from "../models/admin.message";
 import { ChatMessage } from "../models/chatMessage.model";
 import { SemiExpressInterest } from "../models/semiExpressInterest.model";
-import { IsUserOnline } from "../models/IsuserOnline";
 
-// Save either chat message or emoji
 export const saveChatOrEmoji = async (
     inq_id: string,
     boid_soid: string,
     chat_and_comments_from_participant?: string,
-    emoji_ids?: number[], // numerical IDs
-    emoji_names?: string[] // emoji names
+    emoji_ids?: number[],
+    emoji_names?: string[],
 ) => {
     if (!inq_id || !boid_soid)
         throw new Error("inq_id and boid_soid are required");
@@ -34,10 +31,8 @@ export const saveChatOrEmoji = async (
     return messageBody;
 };
 
-// Get all messages/emojis after user login time
 export const getMessagesAndEmojis = async (inq_id: any, boid_soid: any, admin_id?: any) => {
     if (admin_id) {
-        // Admin view → see all chats for this video (any user)
         return ChatMessage.findAll({
             where: { BOID_SOID: boid_soid },
             order: [["date_time_when_participants_comment", "ASC"]],
@@ -55,3 +50,31 @@ export const getMessagesAndEmojis = async (inq_id: any, boid_soid: any, admin_id
     return messages;
 };
 
+export const deleteMessage = async (participants_chat_and_comment_id: string, admin_id: string) => {
+    if (!admin_id) throw new Error("Only admin can delete messages");
+
+    const message = await ChatMessage.findByPk(participants_chat_and_comment_id);
+    if (!message) throw new Error("Message not found");
+
+    await message.destroy();
+    return { success: true, id: participants_chat_and_comment_id };
+};
+
+export const replyMessageToUser = async (
+    participants_chat_and_comment_id: number,
+    admin_id: number,
+    comment_type_id: number,
+    our_reply_to_chat_and_comments_from_participant: string,
+    auto_date_time_of_our_reply: Date
+) => {
+    if (!admin_id) throw new Error("Only admin can reply");
+
+    const reply = await AdminRepliesToParticipant.create({
+        participants_chat_and_comments_id: participants_chat_and_comment_id,
+        comment_type_id,
+        our_reply_to_chat_and_comments_from_participant,
+        auto_date_time_of_our_reply,
+    });
+
+    return reply;
+};

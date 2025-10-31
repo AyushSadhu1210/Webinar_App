@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 const SECRET_KEY = process.env.JWT_SECRET || "secret_key";
 
 export const videoStreaming = (req: any, res: any) => {
-    console.log("🎥 Incoming video request:", req.params.filename);
+    console.log("Incoming video request:", req.params.filename);
 
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -21,7 +21,7 @@ export const videoStreaming = (req: any, res: any) => {
     }
 
     const filename = req.params.filename;
-    const filePath = path.join(process.cwd(), "output", filename);
+    const filePath = path.join(process.cwd(), "output2", filename);
     console.log("Looking for:", filePath);
 
     if (!fs.existsSync(filePath)) {

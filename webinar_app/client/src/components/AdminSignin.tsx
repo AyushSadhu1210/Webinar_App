@@ -37,7 +37,7 @@ export default function Signin() {
             const response = await axios.post("http://localhost:5000/api/adminSignin", formData);
             const url = response.data.url;
             const token = response?.data.token;
-            localStorage.setItem("token", token);
+            localStorage.setItem("admin_token", token);
             window.location.href = url;
         } catch (error: any) {
             setErrors({ admin_user_name: error.response?.data?.message || "Signin failed" });
