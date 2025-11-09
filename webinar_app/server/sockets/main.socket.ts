@@ -31,14 +31,18 @@ export const registerSocketHandlers = (io: Server) => {
             }
         });
 
-        socket.on("deleteMessage", async ({ participants_chat_and_comment_id, admin_id }) => {
+        socket.on("deleteMessage", async (data) => {
+            console.log("DeleteMessage socket data:", data);
             try {
-                const data = await deleteMessage(participants_chat_and_comment_id, admin_id);
-                io.emit("deleteMessage", data)
+                const { participants_chat_and_comments_id, admin_id } = data;
+                const deleted = await deleteMessage(participants_chat_and_comments_id, admin_id);
+                io.emit("deleteMessage", deleted);
             } catch (error: any) {
-                socket.emit("errorMessage", { message: error.message })
+                console.error("Delete message error:", error);
+                socket.emit("errorMessage", { message: error.message });
             }
         });
+
 
         socket.on("replyMessage", async ({
             participants_chat_and_comment_id,

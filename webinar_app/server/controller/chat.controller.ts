@@ -31,34 +31,33 @@ export const saveChatOrEmoji = async (
     return messageBody;
 };
 
-export const getMessagesAndEmojis = async (inq_id: any, boid_soid: any, admin_id?: any) => {
-    if (admin_id) {
-        return ChatMessage.findAll({
-            where: { BOID_SOID: boid_soid },
-            order: [["date_time_when_participants_comment", "ASC"]],
-        });
-    }
-
-    if (!inq_id || !boid_soid)
-        throw new Error("inq_id and boid_soid are required");
+export const getMessagesAndEmojis = async (inq_id: string, boid_soid: string, admin_id: string) => {
+    const where = admin_id ? { BOID_SOID: boid_soid } : { INQ_ID: inq_id, BOID_SOID: boid_soid };
 
     const messages = await ChatMessage.findAll({
-        where: { INQ_ID: inq_id, BOID_SOID: boid_soid },
+        where,
         order: [["date_time_when_participants_comment", "ASC"]],
+        raw: true,
     });
 
+    console.log("Fetched messages from DB:", messages[0]);
     return messages;
 };
 
-export const deleteMessage = async (participants_chat_and_comment_id: string, admin_id: string) => {
+
+export const deleteMessage = async (participants_chat_and_comments_id: number, admin_id: number) => {
     if (!admin_id) throw new Error("Only admin can delete messages");
 
-    const message = await ChatMessage.findByPk(participants_chat_and_comment_id);
+    const message = await ChatMessage.findOne({
+        where: { participants_chat_and_comments_id }
+    });
+
     if (!message) throw new Error("Message not found");
 
     await message.destroy();
-    return { success: true, id: participants_chat_and_comment_id };
+    return { success: true, id: participants_chat_and_comments_id };
 };
+
 
 export const replyMessageToUser = async (
     participants_chat_and_comment_id: number,
@@ -69,12 +68,16 @@ export const replyMessageToUser = async (
 ) => {
     if (!admin_id) throw new Error("Only admin can reply");
 
+    if (!participants_chat_and_comment_id)
+        throw new Error("Cannot reply: participants_chat_and_comment_id is missing");
+
     const reply = await AdminRepliesToParticipant.create({
         participants_chat_and_comments_id: participants_chat_and_comment_id,
         comment_type_id,
         our_reply_to_chat_and_comments_from_participant,
         auto_date_time_of_our_reply,
     });
+
 
     return reply;
 };

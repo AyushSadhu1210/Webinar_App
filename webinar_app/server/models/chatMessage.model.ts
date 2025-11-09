@@ -1,12 +1,9 @@
-// models/chatMessage.model.ts
 import { DataTypes } from "sequelize";
 import { sequelize } from "../config/db.config";
 
-
-// models/chatMessage.model.ts
 export const ChatMessage = sequelize.define("ChatMessage", {
     participants_chat_and_comments_id: {
-        type: DataTypes.BIGINT,
+        type: DataTypes.INTEGER,
         primaryKey: true,
         autoIncrement: true,
     },
@@ -14,7 +11,7 @@ export const ChatMessage = sequelize.define("ChatMessage", {
     BOID_SOID: DataTypes.INTEGER,
     chat_and_comments_from_participant: DataTypes.TEXT,
     emoji_id: DataTypes.STRING(100),
-    emoji_name: DataTypes.STRING(255), // ✅ make sure it's exactly this
+    emoji_name: DataTypes.STRING(255),
     date_time_when_participants_comment: {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW,
